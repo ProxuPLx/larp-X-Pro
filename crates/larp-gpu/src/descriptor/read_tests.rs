@@ -98,3 +98,14 @@ fn contended_reader_retries_until_the_record_is_published() {
         assert_eq!(reader.join().unwrap(), last);
     });
 }
+
+#[test]
+fn a_tables_first_4096_slots_have_a_stripe_each() {
+    // Slots in a row lie in stripes in a row (`super::stripe`): with fewer
+    // stripes than this, a reader of one slot is made to read again by a
+    // write of a slot 64 away (#923, #3712).
+    let stripes: std::collections::HashSet<usize> = (0..4096u64)
+        .map(|slot| super::stripe(slot << 5) as *const std::sync::atomic::AtomicU64 as usize)
+        .collect();
+    assert_eq!(stripes.len(), 4096);
+}
